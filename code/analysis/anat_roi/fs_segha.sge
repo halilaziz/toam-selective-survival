@@ -1,0 +1,54 @@
+#!/bin/bash
+#$ -N toam_segha
+#$ -S /bin/bash
+#$ -pe smp 1
+#$ -p -100
+# Re-run of segmentHA_T1.sh only (FreeSurfer 7.2.0, subfield atlas v21) for participants whose recon-all is done.
+# Array 150768 (fs_hippo.sge) finished recon-all for all 16 but segmentHA failed on milner in ~2 s: openSUSE Tumbleweed
+# has no libncurses.so.5, which the MATLAB R2014b runtime (MCRv84) needs. Same binaries, atlas and arguments as
+# fs_hippo.sge; only the environment changes (see setup_fs72_compat.sh, run it once first):
+#   - libncurses.so.5 from $TOAM/tools/fs72_compat/lib, only if the host lacks it;
+#   - the MCR cache in $TOAM/tmp/mcr instead of /tmp (launcher copy first on PATH, checked against the original).
+# One participant per array task (line $SGE_TASK_ID of a list of sub-XXXXX); single-threaded, nice 19.
+# Submit from milner with a working directory on /analysis, e.g. one participant first:
+#   qsub -v TOAM -q short.q@<host> -wd "$TOAM/logs/freesurfer" -o "$TOAM/logs/freesurfer/" -e "$TOAM/logs/freesurfer/" \
+#        -t 1-1 "$TOAM/code/analysis/anat_roi/fs_segha.sge" <list file>
+# Writes only inside $TOAM (derivatives/freesurfer7.2/<sub>, logs/freesurfer, tmp/mcr).
+set -uo pipefail
+source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
+LIST=${1:?list file of participants}
+S=$(sed -n "${SGE_TASK_ID:-1}p" "$LIST" | tr -d '[:space:]')
+export FREESURFER_HOME=/misc/opt/freesurfer7.2
+export FS_LICENSE=${FSLIC:?set FSLIC in code/site.local.sh}
+export SUBJECTS_DIR=$TOAM/derivatives/freesurfer7.2
+export OMP_NUM_THREADS=1 ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=1
+H=$(hostname)
+[ -d "$FREESURFER_HOME/MCRv84" ] || { echo "$S on $H: no $FREESURFER_HOME/MCRv84"; exit 6; }
+set +u   # FreeSurferEnv.sh reads unset variables
+source "$FREESURFER_HOME/SetUpFreeSurfer.sh" > /dev/null 2>&1 || { echo "$S on $H: FreeSurfer setup failed"; exit 6; }
+set -u
+[ -f "$SUBJECTS_DIR/$S/scripts/recon-all.done" ] || { echo "$S: recon-all not done"; exit 2; }
+[ -e "$SUBJECTS_DIR/$S/scripts/IsRunningHPsubT1.lh+rh" ] && { echo "$S: IsRunning file present, not touching it"; exit 2; }
+C=$TOAM/tools/fs72_compat
+# 1. libraries: the system's libncurses.so.5 if present, otherwise the compat symlink; then nothing may be missing
+M=$FREESURFER_HOME/MCRv84; J=$M/sys/java/jre/glnxa64/jre/lib/amd64
+MLP=$M/runtime/glnxa64:$M/bin/glnxa64:$M/sys/os/glnxa64:$J/native_threads:$J/server:$J
+missing() { LD_LIBRARY_PATH=$MLP${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} ldd "$FREESURFER_HOME/bin/segmentSubjectT1_autoEstimateAlveusML" 2>&1 | grep "not found"; }
+if missing | grep -q "libncurses.so.5"; then
+  [ -L "$C/lib/libncurses.so.5" ] || { echo "$S on $H: run setup_fs72_compat.sh first"; exit 7; }
+  export LD_LIBRARY_PATH=$C/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  echo "$S on $H: libncurses.so.5 from $C/lib"
+fi
+m=$(missing); [ -z "$m" ] || { echo "$S on $H: missing libraries: $m"; exit 7; }
+# 2. launcher copy: exactly the two documented lines differ from FreeSurfer's own
+O=$FREESURFER_HOME/bin/run_segmentSubjectT1_autoEstimateAlveusML.sh; R=$C/bin/run_segmentSubjectT1_autoEstimateAlveusML.sh
+[ "$(diff "$O" "$R" 2>&1 | grep -c '^[<>]')" -eq 4 ] || { echo "$S on $H: launcher copy missing or differs"; exit 8; }
+export PATH=$C/bin:$PATH
+[ "$(command -v run_segmentSubjectT1_autoEstimateAlveusML.sh)" = "$R" ] || { echo "launcher copy not first on PATH"; exit 8; }
+mkdir -p "$TOAM/tmp/mcr" "$TOAM/logs/freesurfer"
+start=$(date +%s)
+nice -n 19 segmentHA_T1.sh "$S" "$SUBJECTS_DIR" > "$TOAM/logs/freesurfer/$S.segHA2.log" 2>&1 || { echo "$S on $H: segmentHA failed"; exit 4; }
+for h in lh rh; do
+  [ -f "$SUBJECTS_DIR/$S/mri/$h.hippoAmygLabels-T1.v21.HBT.mgz" ] || { echo "$S: no $h HBT labels"; exit 5; }
+done
+echo "$(date '+%F %T') $S host=$H rc=0 elapsed_s=$(( $(date +%s) - start ))"
