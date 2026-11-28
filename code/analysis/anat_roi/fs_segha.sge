@@ -48,8 +48,13 @@ O=$FREESURFER_HOME/bin/run_segmentSubjectT1_autoEstimateAlveusML.sh; R=$C/bin/ru
 export PATH=$C/bin:$PATH
 [ "$(command -v run_segmentSubjectT1_autoEstimateAlveusML.sh)" = "$R" ] || { echo "launcher copy not first on PATH"; exit 8; }
 mkdir -p "$TOAM/tmp/mcr" "$TOAM/logs/freesurfer"
+# 3. glibc >= 2.41 refuses to dlopen shared objects that ask for an executable stack; MCRv84's libmwipp.so (loaded by
+#    the Image Processing MEX files, e.g. imerode) does, so the first adrian test (2026-11-28) stopped with "cannot
+#    enable executable stack". glibc.rtld.execstack=2 restores the old behaviour for this process tree only.
+echo "$S on $H: $(ldd --version 2>&1 | head -1)"
 start=$(date +%s)
-nice -n 19 segmentHA_T1.sh "$S" "$SUBJECTS_DIR" > "$TOAM/logs/freesurfer/$S.segHA2.log" 2>&1 || { echo "$S on $H: segmentHA failed"; exit 4; }
+GLIBC_TUNABLES=glibc.rtld.execstack=2${GLIBC_TUNABLES:+:$GLIBC_TUNABLES} \
+  nice -n 19 segmentHA_T1.sh "$S" "$SUBJECTS_DIR" > "$TOAM/logs/freesurfer/$S.segHA2.log" 2>&1 || { echo "$S on $H: segmentHA failed"; exit 4; }
 for h in lh rh; do
   [ -f "$SUBJECTS_DIR/$S/mri/$h.hippoAmygLabels-T1.v21.HBT.mgz" ] || { echo "$S: no $h HBT labels"; exit 5; }
 done
