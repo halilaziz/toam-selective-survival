@@ -1,0 +1,33 @@
+#!/bin/bash
+#$ -N toam_headroi
+#$ -S /bin/bash
+#$ -pe smp 1
+#$ -p -100
+# RQ2 secondary ROI, steps 2-4 of qc_records/SECONDARY_ROI_PLAN.md, one participant per array task (line
+# $SGE_TASK_ID of a list of sub-XXXXX): head_mask.sh (FreeSurfer 7.2.0 tools), then warp_head_roi.m (SPM12 r7771 in
+# the matlab-deps container through ml_exec, as smooth_s6). At most 3 MATLAB jobs at once (-tc 3). nice 19, one thread.
+# Submit from milner, e.g. one participant first:
+#   qsub -v TOAM -q short.q@<host> -wd "$TOAM/logs/anat_roi" -o "$TOAM/logs/anat_roi/" -e "$TOAM/logs/anat_roi/" \
+#        -t 1-1 -tc 3 "$TOAM/code/analysis/anat_roi/head_roi.sge" <list file>
+# Writes only inside $TOAM (derivatives/anat_roi/<sub>, logs/anat_roi, tmp).
+set -uo pipefail
+source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
+source "$TOAM/code/spm_prepro/env_spm.sh"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+LIST=${1:?list file of participants}
+S=$(sed -n "${SGE_TASK_ID:-1}p" "$LIST" | tr -d '[:space:]')
+H=$TOAM/code/analysis/anat_roi
+TAG=toam_headroi_$S; LOG=$TOAM/logs/anat_roi/$TAG.log; mkdir -p "$(dirname "$LOG")"
+start=$(date +%s)
+nice -n 19 bash "$H/head_mask.sh" "$S" || { echo "$S: head_mask.sh failed"; exit 3; }
+for try in $(seq 1 12); do
+  nice -n 19 ionice -c 3 bash -c 'source "$TOAM/code/env.sh"; source "$TOAM/code/spm_prepro/env_spm.sh"; ml_exec "$@"' _ \
+    "$TAG" "$LOG" "addpath('$H'); warp_head_roi('$S')"
+  rc=$?
+  if [ $rc -ne 0 ] && grep -qiE "License checkout failed|License Manager Error|Maximum number of users" "$LOG" 2>/dev/null; then
+    echo "$(date '+%T') no MATLAB licence free (try $try/12); retrying in 5 min"; sleep 300; continue
+  fi
+  break
+done
+[ "$rc" -eq 0 ] && [ -f "$TOAM/derivatives/anat_roi/$S/bwHPhead_T1.nii" ] || { echo "$S: warp failed rc=$rc"; exit 4; }
+echo "$(date '+%F %T') $S host=$(hostname) rc=0 try=$try elapsed_s=$(( $(date +%s) - start ))"
