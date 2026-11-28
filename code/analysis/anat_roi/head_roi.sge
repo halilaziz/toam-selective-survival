@@ -20,6 +20,8 @@ H=$TOAM/code/analysis/anat_roi
 TAG=toam_headroi_$S; LOG=$TOAM/logs/anat_roi/$TAG.log; mkdir -p "$(dirname "$LOG")"
 start=$(date +%s)
 nice -n 19 bash "$H/head_mask.sh" "$S" || { echo "$S: head_mask.sh failed"; exit 3; }
+# MASK_ONLY=1 (qsub -v TOAM,MASK_ONLY=1) stops after the FreeSurfer step, so no MATLAB licence is needed
+[ "${MASK_ONLY:-0}" = 1 ] && { echo "$(date '+%F %T') $S mask only, host=$(hostname), elapsed_s=$(( $(date +%s) - start ))"; exit 0; }
 for try in $(seq 1 12); do
   nice -n 19 ionice -c 3 bash -c 'source "$TOAM/code/env.sh"; source "$TOAM/code/spm_prepro/env_spm.sh"; ml_exec "$@"' _ \
     "$TAG" "$LOG" "addpath('$H'); warp_head_roi('$S')"
