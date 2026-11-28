@@ -22,6 +22,8 @@ export FREESURFER_HOME=/misc/opt/freesurfer7.2
 export FS_LICENSE=${FSLIC:?set FSLIC in code/site.local.sh}
 export SUBJECTS_DIR=$TOAM/derivatives/freesurfer7.2
 export OMP_NUM_THREADS=1 ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=1
+export HOME=$TOAM/tmp/home_segha/$S   # per-task HOME (MATLAB runtime and Java preferences), inside $TOAM
+mkdir -p "$HOME"
 H=$(hostname)
 [ -d "$FREESURFER_HOME/MCRv84" ] || { echo "$S on $H: no $FREESURFER_HOME/MCRv84"; exit 6; }
 set +u   # FreeSurferEnv.sh reads unset variables
