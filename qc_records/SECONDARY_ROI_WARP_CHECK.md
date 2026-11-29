@@ -1,0 +1,75 @@
+# RQ2 secondary ROI: check of the warp (plan step 4), fixed before computing
+
+- **Written** 2026-11-29, 02:40 EST. No warped head mask exists yet: `derivatives/anat_roi/<sub>/` holds no `wHPhead_T1.nii` or `bwHPhead_T1.nii` for any of the 16 participants (checked 02:39 EST). The MATLAB licence servers are down, so the warp has not run.
+- **Scope.** This file adds a check to step 4 of [SECONDARY_ROI_PLAN.md](SECONDARY_ROI_PLAN.md) (2026-11-22), which stays unchanged.
+  - It is a pipeline check, not an inclusion rule. A failed gate stops the batch for inspection.
+  - No participant is excluded by this check. Inclusion stays with the registered 50% field-of-view rule (`tools/roi_anat.py`).
+- **Code.** `code/analysis/anat_roi/check_head_roi_mni.py` (sha256 `09b29223…a6aab`) and `code/analysis/tests/test_head_roi_check.py` (sha256 `5259e50f…1f5f`). The two files on milner are identical to the local ones.
+
+## Gates (all must hold, per participant; hemisphere = world x < 0 or x > 0)
+| Gate | Rule |
+|---|---|
+| G1 grid | `bwHPhead_T1.nii` has the shape and affine (tolerance 1e-4) of the participant's first-level contrast images. Only the contrast header is read, never its data. |
+| G2 binary | Values are 0 and 1 only, and each hemisphere has at least one voxel. |
+| G3 midline | No mask voxel lies within 5 mm of x = 0. |
+| G4 anatomy | Per hemisphere, ≥ 50% of the mask voxels lie inside the same-side hippocampus of SPM12's Neuromorphometrics atlas (`tools/spm12/tpm/labels_Neuromorphometrics.nii`; labels 47 right and 48 left, read from its XML), dilated by 2 mm. The label goes onto the mask grid by nearest neighbour; a voxel counts as inside the dilation if its centre is within 2 mm of a label voxel centre. |
+| G5 anterior | Per hemisphere, the mask's y-centroid lies in the anterior half of that label's y-extent (2nd to 98th percentile of the label's voxel y-coordinates). |
+| G6 volume | Per hemisphere, MNI volume / native volume (`lh/rh.HPhead_T1.nii`) is between 0.25 and 4. Gross failures only: the `i1 > 0.2` threshold and MNI scaling make the ratio differ from 1. |
+
+**Reported, not gated:**
+- the share of the mask inside the undilated label;
+- the centroids;
+- the y position along the label (0 = posterior end, 1 = anterior end);
+- the volumes;
+- the overlap with the primary ROI's 6-mm spheres;
+- the range of the continuous `wHPhead_T1.nii`.
+
+**Flag, not a gate (column `attention`):** a hemisphere is flagged if less than 70% of it lies inside the dilated label, or its y position is below 0.6. Flagged hemispheres get a closer look.
+
+**Overlay (one PNG per participant):**
+- the mask contour (yellow) and the atlas hippocampus (cyan) over the participant's normalised session-1 grey matter (`wrfc1*`);
+- the primary-ROI spheres (magenta);
+- sagittal, coronal and axial slices through each hemisphere's centroid.
+
+Every PNG is looked at.
+
+## Procedure
+1. Warp one participant: `head_roi.sge` without `MASK_ONLY`, line 1 of `results/anat_roi/participants.txt` (sub-60743).
+2. Run `check_head_roi_mni.py <TOAM> <TOAM>/results/anat_roi/mni_check sub-60743`. It must exit 0, and the PNG must show the mask in the hippocampal head.
+3. Warp the other 15 (`-tc 3`). Run the check on all 16; every participant must pass, and every PNG is looked at.
+4. If a gate fails, stop: no `roi_anat.py` until the cause is found and recorded here.
+
+## Self-test (2026-11-29 02:38 EST, milner, before any warped mask)
+`check_head_roi_mni.py --atlas-selftest` builds pseudo-masks from the atlas on the real contrast grid. The grid comes from the header of sub-60743's `con_0001.nii`: 226 × 271 × 226 voxels of 0.8 mm. The pseudo head is the anterior 35% (along y) of each atlas hippocampus. Outputs are in `results/anat_roi/mni_check_selftest/`.
+
+| Case | Expected | Result | Share inside label + 2 mm (L / R) |
+|---|---|---|---|
+| pseudo head | pass | pass | 1.00 / 1.00 (y position 0.82 / 0.83) |
+| shifted 10 mm posterior | report | fail (G4) | 0.52 / 0.44 |
+| shifted 10 mm lateral | report | **pass** | 0.50 / 0.57 |
+| shifted 10 mm superior | report | fail (G4) | 0.31 / 0.31 |
+| shifted 20 mm posterior | fail | fail (G4, G5) | 0.00 / 0.00 |
+| shifted 20 mm lateral | fail | fail (G4) | 0.02 / 0.08 |
+| shifted 20 mm superior | fail | fail (G4) | 0.00 / 0.00 |
+| 3 × 3 × 3 voxels at x = 0 | fail | fail (G3) | |
+| right hemisphere empty | fail | fail (G2) | |
+| one voxel with value 2 | fail | fail (G2) | |
+
+**Limit.**
+- The gates catch displacements of about 2 cm, a crossed midline, an empty hemisphere and non-binary values.
+- A 1-cm shift can pass: the lateral case does.
+- This is why every PNG is looked at.
+- **Tests:** 15 synthetic tests for this check; the whole suite is 89/89 (on the Mac and, for the new file, on milner).
+
+## Where the primary-ROI spheres sit (self-test, atlas only)
+| Sphere | Inside atlas hippocampus | Within 2 mm | Inside the pseudo head | Centre y position |
+|---|---|---|---|---|
+| left (−27, −16, −14) | 59% | 83% | 46% | 0.74 (head) |
+| right (39, −22, −12) | 22% | 47% | 0% | 0.51 (body) |
+
+The right sphere is centred at the lateral edge of the hippocampal body, so a correct head mask may barely touch it. Sphere overlap is therefore reported, not gated. This is a description of the published right peak's position, not a result of the secondary ROI.
+
+## Header pairing (checked 2026-11-29)
+- For all 16 participants, `msub-*T1w.nii` was written 2–3 min before `y_sub-*T1w.nii` by the same segmentation run, and neither file has changed since. The original T1 was last written 45–50 min earlier, before the segmentation.
+- The authors' coregistration (`smallFOV_preprocessing_2.m`) uses the msub T1 as reference. It moves only the mean EPI and the `ra*` runs, never the T1.
+- FreeSurfer's `rawavg.mgz` equals the msub T1 for all 16 (2026-11-28). So the native head masks, the msub header and `y_` share one space.
