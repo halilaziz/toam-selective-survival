@@ -4,7 +4,7 @@
 - **Scope.** This file adds a check to step 4 of [SECONDARY_ROI_PLAN.md](SECONDARY_ROI_PLAN.md) (2026-11-22), which stays unchanged.
   - It is a pipeline check, not an inclusion rule. A failed gate stops the batch for inspection.
   - No participant is excluded by this check. Inclusion stays with the registered 50% field-of-view rule (`tools/roi_anat.py`).
-- **Code.** `code/analysis/anat_roi/check_head_roi_mni.py` (sha256 `09b29223…a6aab`) and `code/analysis/tests/test_head_roi_check.py` (sha256 `5259e50f…1f5f`). The two files on milner are identical to the local ones.
+- **Code.** `code/analysis/anat_roi/check_head_roi_mni.py` (sha256 `09b29223…a6aab`) and `code/analysis/tests/test_head_roi_check.py` (sha256 `ddac2419…a336`). The two files on milner are identical to the local ones.
 
 ## Gates (all must hold, per participant; hemisphere = world x < 0 or x > 0)
 | Gate | Rule |
@@ -59,7 +59,10 @@ Every PNG is looked at.
 - The gates catch displacements of about 2 cm, a crossed midline, an empty hemisphere and non-binary values.
 - A 1-cm shift can pass: the lateral case does.
 - This is why every PNG is looked at.
-- **Tests:** 15 synthetic tests for this check; the whole suite is 89/89 (on the Mac and, for the new file, on milner).
+- **Mirror image.** A left-right mirror of the bilateral mask would pass every gate and would also look right on the overlay. The safeguard is upstream:
+  - the native check of 2026-11-28 (all lh voxels at x < 0 and all rh voxels at x > 0 in scanner space);
+  - the header pairing below.
+- **Tests:** 16 synthetic tests for this check. One is an end-to-end `run()` on a synthetic TOAM tree with one passing and one failing participant: exit codes 1 and 0, TSV, PNGs. The whole suite is 90/90 on the Mac.
 
 ## Where the primary-ROI spheres sit (self-test, atlas only)
 | Sphere | Inside atlas hippocampus | Within 2 mm | Inside the pseudo head | Centre y position |

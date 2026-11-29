@@ -167,3 +167,59 @@ def test_plot_writes_png(tmp_path, monkeypatch, refs, head):
     png = tmp_path / "x.png"
     ck.plot_check(str(png), "synthetic", head, T_AFF, refs, (_atlas().astype(float), A_AFF), r)
     assert png.stat().st_size > 5_000
+
+
+def _write_tree(root, head, bad):
+    """A synthetic $TOAM tree with the files run() reads, for sub-good (head-like mask) and sub-bad (displaced)."""
+    import json
+    tpm = root / "tools" / "spm12" / "tpm"
+    tpm.mkdir(parents=True)
+    nib.save(nib.Nifti1Image(_atlas(), A_AFF), str(tpm / "labels_Neuromorphometrics.nii"))
+    (tpm / "labels_Neuromorphometrics.xml").write_text(
+        "<atlas><data><label><index>47</index><name>Right Hippocampus</name></label>"
+        "<label><index>48</index><name>Left Hippocampus</name></label></data></atlas>")
+    (root / "results" / "anat_roi").mkdir(parents=True)
+    (root / "results" / "anat_roi" / "participants.txt").write_text("sub-good\nsub-bad\n")
+    (root / "results" / "roi_inputs" / "hipp").mkdir(parents=True)
+    n_aff = np.diag([1.0, 1.0, 1.0, 1.0])
+    for sub, m in (("sub-good", head), ("sub-bad", bad)):
+        out = root / "l1" / sub
+        out.mkdir(parents=True)
+        nib.save(nib.Nifti1Image(np.zeros(T_SHAPE, np.float32), T_AFF), str(out / "con_0001.nii"))
+        (out / "contrasts.tsv").write_text("name\tfile\nH2r\tcon_0001.nii\n")
+        (root / "results" / "roi_inputs" / "hipp" / f"spec_{sub}.json").write_text(
+            json.dumps({"sub": sub, "arm": "hipp", "outdir": str(out)}))
+        d = root / "derivatives" / "anat_roi" / sub
+        d.mkdir(parents=True)
+        nib.save(nib.Nifti1Image(m.astype(np.uint8), T_AFF), str(d / "bwHPhead_T1.nii"))
+        w = m.astype(np.float32) * 1.02
+        w[0, 0, 0] = -0.01                                                    # B-spline under/overshoot
+        nib.save(nib.Nifti1Image(w, T_AFF), str(d / "wHPhead_T1.nii"))
+        for h, k in (("lh", 1400), ("rh", 1500)):                             # native 1-mm masks
+            nat = np.zeros((40, 40, 40), np.uint8)
+            nat.reshape(-1)[:k] = 1
+            nib.save(nib.Nifti1Image(nat, n_aff), str(d / f"{h}.HPhead_T1.nii"))
+        a = root / "derivatives" / "spmMB" / sub / "preproc" / "ses-1" / "anat"
+        a.mkdir(parents=True)
+        nib.save(nib.Nifti1Image((_atlas() > 0).astype(np.float32), A_AFF), str(a / f"wrfc1{sub}_ses-1_T1w.nii"))
+
+
+def test_run_end_to_end(tmp_path, monkeypatch, head):
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    import pandas as pd
+    bad = ck.shift_mm(head, T_AFF, 20, 0, lateral=True)
+    root = tmp_path / "toam"
+    _write_tree(root, head, bad)
+    out = tmp_path / "check"
+    assert ck.run(str(root), str(out), ck.participants(str(root))) == 1    # one participant fails -> exit 1
+    t = pd.read_csv(out / "mni_check.tsv", sep="\t")
+    assert list(t["sub"]) == ["sub-good", "sub-bad"]
+    g, b = t.iloc[0], t.iloc[1]
+    assert bool(g["passed"]) and not bool(b["passed"]) and "G4_anatomy" in b["failed_gates"]
+    assert g["L_native_mm3"] == 1400 and g["R_native_mm3"] == 1500
+    assert g["L_vol_ratio"] == pytest.approx(g["L_mm3"] / 1400, rel=1e-3)
+    assert g["w_min"] == pytest.approx(-0.01) and g["w_max"] == pytest.approx(1.02)
+    assert g["contrast_header"].endswith("con_0001.nii")
+    for s in ("sub-good", "sub-bad"):
+        assert (out / "png" / f"{s}_mni_check.png").stat().st_size > 5_000
+    assert ck.run(str(root), str(tmp_path / "check2"), ["sub-good"]) == 0   # all pass -> exit 0
