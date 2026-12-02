@@ -104,3 +104,47 @@ The compiled SPM makes again three outputs that MATLAB R2026a + SPM12 r7771 alre
 - the frame copy is byte for byte.
 
 The whole suite, 101 tests, passes on the Mac.
+
+## Amendment 1 (2026-12-02, 08:20 EST): the first warp check compared the wrong kind of image; checks re-specified before any further comparison
+- **What happened.** The warp check (job 150799, adrian, 08:04–08:06 EST) failed criteria 3 and 4. Results are in `tmp/sa_validation/compare_warp.tsv`.
+  - The compiled SPM itself ran cleanly: "SPM12, version 7771 (standalone)", MATLAB Runtime 9.4.0.813654 (R2018a), rc 0, 127 s.
+  - Values: r 0.868; max |Δ| 0.800; median |Δ| 0.0196; 73% of 1,381,531 voxels beyond the tolerance. The grid and the finite voxels agreed.
+  - Following the stop rule, nothing else was submitted.
+- **Cause: the reference was not the output of the module under test.**
+  - In the authors' `smallFOV_preprocessing_2.m` (lines 122–139), imcalc 'i1 > 0.2' (uint8) overwrites `wrfc1…` in place right after Normalise: Write.
+  - The reference file has two stored values (0 and 255) and the header descrip "spm - algebra". The largest difference, 0.8, equals 1 − 0.2.
+  - The check therefore set a continuous normalised image against a binary mask. It says nothing about the engine either way, so equivalence is still untested.
+- **Selection rule (new; applies to all three checks).** A reference must be the direct, unmodified output of the module under test, as shown by its header descrip. It must be newer than all its inputs, and its inputs must be unchanged since.
+- **New warp reference:** `wskullStripped…_T1w.nii`, from the same Normalise: Write job.
+  - Its descrip is "Warped"; it is int16 with scale factor 0.10976 and has 27,466 stored values.
+  - Its input `skullStripped…` was written at 07:00:15 and the output at 07:05:58 (2026-11-13).
+  - It is the only image in that folder that meets the rule.
+  - The compiled SPM repeats the job on a byte copy of `skullStripped…`, with `sa_repro_warp.m` unchanged.
+- **The failed wrfc1 check stays on record:** its manifest row, `compare_warp.tsv` and the scratch `wrfc1`.
+  - As a report only, not a gate: the scratch `wrfc1` is binarised at 0.2 the way imcalc reads an image (stored value × scale factor, double precision), and the number of voxels that disagree with the reference is reported (`report_binarised.py`, `reported.tsv`).
+- **Smoothing reference: meets the rule; unchanged.**
+  - Its descrip is fMRIPrep's descrip plus " - ", which is SPM's smoothing suffix cut off at 80 characters.
+  - It is float32, written 2026-11-22 00:14:58, after its input (2026-11-16 01:52:00).
+- **First-level reference: meets the rule for the images that `toam_first_level.m` writes, with one correction.** Read-only audit:
+  - The fit is newer than its inputs: `mask.nii` and ResMS 14:04:20, scans and motion files of 2026-11-12, explicit mask 17:32:30 (2026-11-12). The mask search finds one file, the one recorded in `1st_level.mat`.
+  - The spec JSON was rewritten at 16:24:22 the same day, after the fit, but its design equals the fitted one. Both have:
+    - 3 sessions with 400, 405 and 726 frames;
+    - the same scans, conditions, onsets and motion files;
+    - high-pass 128, TR 2.7, 96 slices and AR(1);
+    - the H3r weights.
+  - At 14:14:03 a later job added a second contrast to the reference folder: `con_0002`/`spmT_0002`, "CONTROL all faceRecog > baseline". It also rewrote `SPM.mat`.
+    - This contrast is not in the spec. The spec's second entry is H3a, which is ineligible ("fewer than 4 trials: cg30_SG").
+    - The module's own `contrasts.tsv` (14:04:33) lists only H3r.
+  - So the compared images are what the module writes: all 115 betas, ResMS, RPV, mask, `con_0001` and `spmT_0001`.
+  - `make_repro_inputs.py` now asserts the design equality and the timing, and takes the con/spmT list from `contrasts.tsv`.
+- **Criteria 1–4 and the stop rule are unchanged.** `compare_repro.py` is unchanged (sha256 `c3ccd7c2…9dbc`).
+- **This record missed one thing: batch 1 already has fMRIPrep-route first levels.** MATLAB R2026a fitted them on 2026-11-22, in `derivatives/fmriprep_spm/<sub>/l1_toam_prereg_fmriprep_s6`, for 7 participants. Their values are not read.
+  - Before the 20 compiled-SPM fits, they are moved aside to `…_s6_matlabR2026a`, not deleted, so that the fMRIPrep route has a single GLM engine.
+- **Order:** the three checks (warp on `wskullStripped`, smoothing, first level) run together as three one-slot jobs. The CTF is already unpacked.
+- **Production still waits for Halil's yes.** He was told that a failed check would stop the work.
+- **Code** (only these files changed or are new):
+  - `make_repro_inputs.py` `db44f27f…63ae3`
+  - `report_binarised.py` `881e3972…e0f0f` (new)
+  - `sa_validate.sge` `a8c92459…83894` (new case `warp_t1`)
+  - `tests/test_standalone_repro.py` `32855fef…8020f` (14 tests)
+  - The suite passes 104/104 on the Mac.

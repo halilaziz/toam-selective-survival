@@ -153,3 +153,38 @@ def test_head_frames_copies_bytes(tmp_path, dtype, slope):
     assert len(raw_b) == off + nbytes and raw_a[off:off + nbytes] == raw_b[off:]
     with pytest.raises(AssertionError):
         mk.head_frames(gz, str(tmp_path / "x.nii"), 13)
+
+
+rb = _mod("report_binarised")
+
+
+def test_l1_images_keep_only_the_modules_own_contrasts(tmp_path):
+    for f in ["beta_0001.nii", "beta_0002.nii", "ResMS.nii", "RPV.nii", "mask.nii", "con_0001.nii", "spmT_0001.nii",
+              "con_0002.nii", "spmT_0002.nii", "SPM.mat"]:
+        (tmp_path / f).write_text("")
+    (tmp_path / "contrasts.tsv").write_text("name\tcon\nH3r\tcon_0001.nii\n")
+    assert mk.l1_images(str(tmp_path)) == ["beta_0001.nii", "beta_0002.nii", "ResMS.nii", "RPV.nii", "mask.nii",
+                                           "con_0001.nii", "spmT_0001.nii"]
+
+
+def test_descrip_reads_the_header_text(tmp_path):
+    img = nib.Nifti1Image(np.zeros((3, 3, 3), np.float32), AFF)
+    img.header["descrip"] = b"Warped"
+    nib.save(img, str(tmp_path / "w.nii"))
+    assert mk.descrip(str(tmp_path / "w.nii")) == "Warped"
+
+
+def test_binarised_report_uses_spm_arithmetic(tmp_path):
+    slope = np.float32(1 / 255)                               # SPM's uint8 scale factor for a 0-1 image
+    q = np.zeros((10, 10, 10), np.uint8)
+    q[0, 0, :] = [50, 51, 52, 255, 0, 10, 100, 200, 51, 51]
+    rep = _save_u8(tmp_path / "rep.nii", q, float(slope))
+    assert 51 * float(slope) > 0.2                            # stored 51 -> 0.20000001 > 0.2, as imcalc reads it
+    b = rb.scaled(nib.load(rep)) > 0.2
+    assert b[0, 0, :].tolist() == [False, True, True, True, False, False, True, True, True, True]
+    ref = q.copy()
+    ref[q > 0] = 0
+    ref[0, 0, [1, 2, 3, 6, 7, 8]] = 255                       # binary reference; only the last voxel (51) disagrees
+    r = rb.disagreement(_save_u8(tmp_path / "ref.nii", ref, float(slope)), rep, 0.2)
+    assert (r["n_ref"], r["n_rep"], r["n_disagree"]) == (6, 7, 1)
+    assert r["share_of_union"] == pytest.approx(1 / 7) and r["dice"] == pytest.approx(12 / 13)
