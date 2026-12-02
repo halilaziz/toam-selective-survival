@@ -175,3 +175,13 @@ The whole suite, 101 tests, passes on the Mac.
   - `sa_validate.sge` `de350a5f…c271` (new case `warp_job`)
   - The suite passes 104/104 on the Mac.
 - **Production still waits for Halil's yes.**
+
+## Results of the Amendment 2 check (2026-12-02, 09:10 EST): all checks pass
+- **Job 150803** (`warp_job`, adrian): rc 0 in 62 s, with the three images in one Normalise: Write job.
+- **Comparison** (`tmp/sa_validation/compare_all2.tsv`, `compare_repro.py` unchanged): **122 of 122 images pass**, so the stop rule is not triggered.
+  - **Warp, `wskullStripped`: identical.** Max |Δ| is 0.0 over all 1,778,631 voxels that are non-zero in either image, r 1.0, and the finite voxels agree.
+  - **Smoothing: identical** (max |Δ| 0).
+  - **First level, 120 images:** the largest relative |Δ| is 1.1e-7 and r rounds to 1.000000.
+- **Report only, binarised at 0.2:** the job's `wrfc1` (1,071,599 voxels) and `wrfbrainMask` (1,501,036 voxels) equal the authors' binary images, with 0 disagreeing voxels in each.
+- **Conclusion.** On these three modules (Normalise: Write, Smooth, and the first-level GLM with contrasts), the compiled SPM12 r7771 on the MATLAB Runtime R2018a reproduces MATLAB R2026a + SPM12 r7771. Warping and smoothing are bit-identical; the GLM differs only at floating-point rounding (≤ 1.1e-7 relative).
+- **Production:** it waits for Halil's yes. The order is the one under "After the checks pass", and the 7 batch-1 MATLAB fits of the fMRIPrep route are moved aside first (Amendment 1).
