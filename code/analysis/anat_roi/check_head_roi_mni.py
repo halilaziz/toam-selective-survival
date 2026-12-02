@@ -10,7 +10,7 @@ for inspection, and no participant is excluded here. Inclusion stays with the re
 Gates (all must hold, per participant; hemispheres are world x < 0 and x > 0):
   G1 grid      bwHPhead_T1.nii has the shape and affine of the participant's first-level contrast images. Only the
                contrast header is read, never its data.
-  G2 binary    the values are 0 and 1 only, and each hemisphere holds at least one voxel.
+  G2 binary    the values are 0 and 1 only (within 1e-6, for SPM's float32 scale factor), and each hemisphere holds at least one voxel.
   G3 midline   no mask voxel lies within 5 mm of x = 0.
   G4 anatomy   per hemisphere, at least 50% of the mask voxels lie inside the same-side hippocampus of SPM12's
                Neuromorphometrics atlas (label numbers read from its XML), dilated by 2 mm. The label is put on the
@@ -63,6 +63,7 @@ VOL_RATIO = (0.25, 4.0)
 ATTENTION = (0.7, 0.6)          # flag (not a gate): inside the dilated label below 0.7, or y position below 0.6
 Y_PCT = (2, 98)
 GATES = ("G1_grid", "G2_binary", "G3_midline", "G4_anatomy", "G5_anterior", "G6_volume")
+BINARY_ATOL = 1e-6   # G2 tolerance (2026-12-02): the float32 scale factor of SPM's uint8 masks, nothing more
 
 
 # ---------------------------------------------------------------------------------------------------- geometry
@@ -152,7 +153,8 @@ def evaluate(mask_data, affine, refs, native_mm3=None, grid_ref=None, peaks=roi.
     data = np.asarray(mask_data)
     r = {}
     r["G1_grid"] = True if grid_ref is None else same_grid(data.shape, affine, grid_ref[0], grid_ref[1])
-    binary = bool(np.all(np.isin(np.unique(data), (0, 1))))
+    u = np.unique(data)   # SPM stores a 0/1 uint8 image as 0/255 with scale factor float32(1/255): 1 reads 1+5.9e-8
+    binary = bool(np.all(np.isclose(u, 0, rtol=0, atol=BINARY_ATOL) | np.isclose(u, 1, rtol=0, atol=BINARY_ATOL)))
     m = data > 0.5
     ijk = np.argwhere(m).T
     xyz = xyz_of(affine, ijk) if ijk.size else np.zeros((3, 0))

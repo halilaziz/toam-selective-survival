@@ -86,3 +86,21 @@ The right sphere is centred at the lateral edge of the hippocampal body, so a co
   - So that 0.2 acts as written, the warp reads a float32 copy with the same 0/1 values (`float32/HPhead_T1.nii`, removed after the warp). The warped float image keeps its usual name `wHPhead_T1.nii`. Every other setting, and this check, is unchanged.
   - MATLAB twin `anat_roi/warp_head_roi.m`: sha256 `040ef314…77fa8`. Compiled twin `sa_warp_head_roi.m`: `f2497037…8086f`. With comments removed, they differ only in the wrapper lines.
 - **Extra report for the first participant.** The compiled SPM has not run imcalc before. `report_binarised.py`, with `bwHPhead_T1.nii` as reference and `wHPhead_T1.nii` as the image binarised at 0.2, is expected to show 0 disagreeing voxels. It is a report, not a gate.
+
+## First participant: G2 failed on SPM's storage format; check corrected (2026-12-02, 09:20 EST)
+- **The run.** sub-60743 was warped (job 150804, adrian, rc 0, 45 s): 9,215 voxels, grid 226 × 271 × 226.
+- **`check_head_roi_mni.py` exited 1: G2_binary failed. Every other gate passed:**
+  - G1 grid;
+  - G3 midline;
+  - G4 anatomy: 0.94 (L) / 0.96 (R) inside the label + 2 mm;
+  - G5 anterior: y position 0.79 / 0.81;
+  - G6 volume: MNI/native 1.27 / 1.28.
+  - The attention flag was not raised.
+- **Cause: a fault in the check.**
+  - imcalc writes the 0/1 mask as uint8 with stored values 0 and 255 and scale factor float32(1/255). So "1" reads back as 1.0000000591.
+  - G2 tested exact membership in {0, 1}, and its synthetic tests used nibabel's unscaled uint8, so they never met this format.
+  - The mask is binary: it has two stored values. The other gates and `roi_anat.py` threshold at > 0.5, so they are not affected.
+- **Correction.** G2 now accepts values within 1e-6 of 0 or 1 (`BINARY_ATOL`). That allows only the float32 scale factor; a stored 128 (0.502) still fails. A new test reproduces SPM's storage. Check `c84c58ca…7b62`, tests `95c13ff8…789c`: 17 tests, suite 105/105 on the Mac.
+- **Report only:** the compiled SPM's imcalc agrees with `wHPhead_T1.nii > 0.2` (9,215 voxels, 0 disagreeing).
+- **The warped image.** `wHPhead_T1.nii` is float32, range −0.43 to 1.48 (4th-degree B-spline ringing on a 0/1 input). It has 9,215 voxels > 0.2 against 8,022 ≥ 0.5, so the registered 0.2 cut keeps 15% more edge voxels than a 0.5 cut would.
+- **Next.** Re-run the check for sub-60743 and look at the PNG. Then the other 15.

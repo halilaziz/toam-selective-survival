@@ -223,3 +223,22 @@ def test_run_end_to_end(tmp_path, monkeypatch, head):
     for s in ("sub-good", "sub-bad"):
         assert (out / "png" / f"{s}_mni_check.png").stat().st_size > 5_000
     assert ck.run(str(root), str(tmp_path / "check2"), ["sub-good"]) == 0   # all pass -> exit 0
+
+
+def test_binary_gate_accepts_spm_uint8_storage(tmp_path, refs, head):
+    """SPM's imcalc writes a 0/1 mask as uint8 0/255 with scale factor float32(1/255), so 1 reads back as
+    1.0000000591; G2 accepts that (tolerance 1e-6) but still rejects a non-binary value (stored 128 = 0.502)."""
+    def save_spm_u8(path, stored):
+        nib.save(nib.Nifti1Image(np.asarray(stored, np.uint8), T_AFF), str(path))
+        raw = bytearray(open(path, "rb").read())
+        raw[112:120] = np.array([np.float32(1 / 255), 0.0], "<f4").tobytes()   # scl_slope, scl_inter
+        open(path, "wb").write(raw)
+        return np.asarray(nib.load(str(path)).dataobj)
+    data = save_spm_u8(tmp_path / "bw.nii", head.astype(np.uint8) * 255)
+    assert data.max() != 1.0 and abs(data.max() - 1.0) < 1e-6
+    r = ck.evaluate(data, T_AFF, refs, None, (T_SHAPE, T_AFF))
+    assert r["G2_binary"] and r["passed"]
+    odd = head.astype(np.uint8) * 255
+    odd[tuple(np.argwhere(head)[0])] = 128
+    r = ck.evaluate(save_spm_u8(tmp_path / "odd.nii", odd), T_AFF, refs, None, (T_SHAPE, T_AFF))
+    assert not r["G2_binary"] and "G2_binary" in r["failed_gates"]
