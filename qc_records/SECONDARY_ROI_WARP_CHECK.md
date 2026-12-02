@@ -76,3 +76,13 @@ The right sphere is centred at the lateral edge of the hippocampal body, so a co
 - For all 16 participants, `msub-*T1w.nii` was written 2–3 min before `y_sub-*T1w.nii` by the same segmentation run, and neither file has changed since. The original T1 was last written 45–50 min earlier, before the segmentation.
 - The authors' coregistration (`smallFOV_preprocessing_2.m`) uses the msub T1 as reference. It moves only the mean EPI and the `ra*` runs, never the T1.
 - FreeSurfer's `rawavg.mgz` equals the msub T1 for all 16 (2026-11-28). So the native head masks, the msub header and `y_` share one space.
+
+## Engine and an implementation note (2026-12-02, 09:10 EST, before any warped mask exists)
+- **Engine.** The warp runs in the compiled SPM12 r7771 on the MATLAB Runtime R2018a (`standalone/sa_warp_head_roi.m`, through `sa_head_roi.sge`). The lab's MATLAB licence servers are down. Equivalence with MATLAB R2026a was shown for Normalise: Write, Smooth and the first-level GLM ([SPM_STANDALONE.md](SPM_STANDALONE.md)): the warps were bit-identical. Halil said yes to start on 2026-12-02.
+- **Implementation note (Halil's choice, 2026-12-02).**
+  - All 16 native masks `HPhead_T1.nii` are int32, scale factor 1, values 0/1 (FreeSurfer `mri_binarize`).
+  - SPM's Normalise: Write keeps the input's storage type (`wskullStripped` kept int16 and its scale factor). So the warped mask would be rounded to 0/1, and the registered `i1 > 0.2` would act like a 0.5 cut.
+  - The authors' masks were uint8 with scale factor 1/255, so their 0.2 cut acted on near-continuous values.
+  - So that 0.2 acts as written, the warp reads a float32 copy with the same 0/1 values (`float32/HPhead_T1.nii`, removed after the warp). The warped float image keeps its usual name `wHPhead_T1.nii`. Every other setting, and this check, is unchanged.
+  - MATLAB twin `anat_roi/warp_head_roi.m`: sha256 `040ef314…77fa8`. Compiled twin `sa_warp_head_roi.m`: `f2497037…8086f`. With comments removed, they differ only in the wrapper lines.
+- **Extra report for the first participant.** The compiled SPM has not run imcalc before. `report_binarised.py`, with `bwHPhead_T1.nii` as reference and `wHPhead_T1.nii` as the image binarised at 0.2, is expected to show 0 disagreeing voxels. It is a report, not a gate.

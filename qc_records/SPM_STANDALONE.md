@@ -185,3 +185,12 @@ The whole suite, 101 tests, passes on the Mac.
 - **Report only, binarised at 0.2:** the job's `wrfc1` (1,071,599 voxels) and `wrfbrainMask` (1,501,036 voxels) equal the authors' binary images, with 0 disagreeing voxels in each.
 - **Conclusion.** On these three modules (Normalise: Write, Smooth, and the first-level GLM with contrasts), the compiled SPM12 r7771 on the MATLAB Runtime R2018a reproduces MATLAB R2026a + SPM12 r7771. Warping and smoothing are bit-identical; the GLM differs only at floating-point rounding (≤ 1.1e-7 relative).
 - **Production:** it waits for Halil's yes. The order is the one under "After the checks pass", and the 7 batch-1 MATLAB fits of the fMRIPrep route are moved aside first (Amendment 1).
+
+## Production (Halil, 2026-12-02, about 09:05 EST)
+- **Halil's answers:**
+  - "Evet, başla": start the RQ2 secondary-ROI chain, sub-60743 first.
+  - "float32 kopya": warp a float32 copy of the 0/1 mask, so that the registered 0.2 cut acts as written (SECONDARY_ROI_WARP_CHECK.md, implementation note). Both warp drivers are changed in the same way.
+  - "20'sini yeniden kestir": fit all 20 fMRIPrep-route first levels with the compiled SPM.
+    - The 7 batch-1 MATLAB fits are moved, not deleted, to `$TOAM/archive/fmriprep_route_l1_matlabR2026a/<sub>/`. That is outside `derivatives`, where no spec `outdir` points.
+    - This must happen before the refit, because `sa_first_level.m`, like `toam_first_level.m`, removes an existing `outdir`.
+- **Load:** at most 3 TOAM jobs at once on `short.q@adrian`, 1 slot each. The RQ2 warps run first; the fMRIPrep-route smoothing runs alongside them, so that `-tc` limits always add up to 3 or less.
