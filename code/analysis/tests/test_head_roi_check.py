@@ -242,3 +242,18 @@ def test_binary_gate_accepts_spm_uint8_storage(tmp_path, refs, head):
     odd[tuple(np.argwhere(head)[0])] = 128
     r = ck.evaluate(save_spm_u8(tmp_path / "odd.nii", odd), T_AFF, refs, None, (T_SHAPE, T_AFF))
     assert not r["G2_binary"] and "G2_binary" in r["failed_gates"]
+
+
+def test_run_uses_the_first_level_mask_without_contrasts(tmp_path, monkeypatch, head):
+    """A participant with no eligible contrast (empty contrasts.tsv) takes the G1 grid from the first level's mask.nii."""
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    import pandas as pd
+    root = tmp_path / "toam"
+    _write_tree(root, head, head)
+    l1 = root / "l1" / "sub-bad"
+    (l1 / "contrasts.tsv").write_text("name\tfile\n")                 # no eligible contrast
+    (l1 / "con_0001.nii").unlink()
+    nib.save(nib.Nifti1Image(np.zeros(T_SHAPE, np.uint8), T_AFF), str(l1 / "mask.nii"))
+    assert ck.run(str(root), str(tmp_path / "out"), ["sub-bad"]) == 0
+    t = pd.read_csv(tmp_path / "out" / "mni_check.tsv", sep="\t")
+    assert t.iloc[0]["contrast_header"].endswith("mask.nii") and bool(t.iloc[0]["G1_grid"])

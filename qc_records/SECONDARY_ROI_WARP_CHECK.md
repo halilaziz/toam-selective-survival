@@ -104,3 +104,12 @@ The right sphere is centred at the lateral edge of the hippocampal body, so a co
 - **Report only:** the compiled SPM's imcalc agrees with `wHPhead_T1.nii > 0.2` (9,215 voxels, 0 disagreeing).
 - **The warped image.** `wHPhead_T1.nii` is float32, range −0.43 to 1.48 (4th-degree B-spline ringing on a 0/1 input). It has 9,215 voxels > 0.2 against 8,022 ≥ 0.5, so the registered 0.2 cut keeps 15% more edge voxels than a 0.5 cut would.
 - **Next.** Re-run the check for sub-60743 and look at the PNG. Then the other 15.
+
+## Other 15 participants: the check stopped at a participant without contrasts; grid source corrected (2026-12-02, 09:40 EST)
+- **Warps.** Job array 150806 (`-tc 1`) ran lines 2–16, all rc 0, 41–93 s each. Masks have 8,069–11,460 voxels. No float32 copy is left behind.
+- **Report only:** imcalc equals `wHPhead_T1.nii > 0.2` in all 16 participants (0 disagreeing voxels in total).
+- **The check on all 16 stopped at sub-63158**, after 3 passes (sub-60743, sub-62954, sub-63071).
+  - G1 takes its grid from the header of the first image listed in the participant's `contrasts.tsv`.
+  - sub-63158 has no eligible contrast: H2r, H2a and H2b are all 0 in `contrast_status.tsv`. Its `contrasts.tsv` is empty, so the script found no image. This participant contributes no RQ2 value.
+- **Correction.** Without a contrast, the grid now comes from the same first level's `mask.nii`. SPM writes it on the grid of the betas and contrasts, and only its header is read. The gates are unchanged.
+  - Check `dd9b615e…eee94`. Tests `2afe2f0c…4997d`: 18 tests (a new one covers this case); suite 106/106 on the Mac.

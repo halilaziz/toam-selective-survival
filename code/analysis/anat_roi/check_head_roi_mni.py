@@ -361,11 +361,13 @@ def load_atlas(toam):
 
 
 def contrast_header(toam, sub):
-    """(shape, affine, path) of the participant's first contrast image; only the header is read."""
+    """(shape, affine, path) of the participant's first contrast image; only the header is read. A participant with no
+    eligible contrast (empty contrasts.tsv; 2026-12-02: sub-63158) has no contrast image, so the grid comes from the
+    same first level's mask.nii, which SPM writes on the grid of its betas and contrasts."""
     import pandas as pd
     sp = json.load(open(os.path.join(toam, "results", "roi_inputs", "hipp", f"spec_{sub}.json")))
     cons = pd.read_csv(os.path.join(sp["outdir"], "contrasts.tsv"), sep="\t")
-    path = os.path.join(sp["outdir"], str(cons.iloc[0, 1]))
+    path = os.path.join(sp["outdir"], str(cons.iloc[0, 1]) if len(cons) else "mask.nii")
     img = nib.load(path)
     return img.shape[:3], img.affine, path
 
