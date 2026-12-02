@@ -3,15 +3,18 @@
 #$ -S /bin/bash
 #$ -pe smp 1
 #$ -p -100
-# Equivalence checks of qc_records/SPM_STANDALONE.md, one per job (argument warp_t1 | smooth | l1; warp is the first,
-# invalid check of Amendment 1, kept for the record), on the inputs that make_repro_inputs.py wrote under
-# $TOAM/tmp/sa_validation. Submit from milner, e.g.:
-#   qsub -v TOAM -q short.q@adrian -j y -o "$TOAM/logs/spm_sa/" "$TOAM/code/analysis/standalone/sa_validate.sge" warp_t1
+# Equivalence checks of qc_records/SPM_STANDALONE.md, one per job (argument warp_job | smooth | l1; warp and warp_t1 are
+# the invalid first and second warp checks of Amendments 1 and 2, kept for the record), on the inputs that
+# make_repro_inputs.py wrote under $TOAM/tmp/sa_validation. Submit from milner, e.g.:
+#   qsub -v TOAM -q short.q@adrian -j y -o "$TOAM/logs/spm_sa/" "$TOAM/code/analysis/standalone/sa_validate.sge" warp_job
 set -uo pipefail
 source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 H=$TOAM/code/analysis/standalone V=$TOAM/tmp/sa_validation L=$TOAM/logs/spm_sa
-case "${1:?warp_t1 | warp | smooth | l1}" in
+case "${1:?warp_job | smooth | l1 | warp_t1 | warp}" in
+  warp_job) mapfile -t IMGS < "$V/warp_job/input.txt"
+            bash "$H/spm_sa.sh" sa_repro_warp_job "$L/sa_repro_warp_job.log" "$H/sa_repro_warp.m" \
+            "${IMGS[@]}" "$(head -1 "$V/warp_job/deformation.txt")" ;;
   warp_t1) bash "$H/spm_sa.sh" sa_repro_warp_t1 "$L/sa_repro_warp_t1.log" "$H/sa_repro_warp.m" \
             "$(head -1 "$V/warp_t1/input.txt")" "$(head -1 "$V/warp_t1/deformation.txt")" ;;
   warp)   bash "$H/spm_sa.sh" sa_repro_warp   "$L/sa_repro_warp.log"   "$H/sa_repro_warp.m" \

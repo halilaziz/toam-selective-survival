@@ -148,3 +148,30 @@ The whole suite, 101 tests, passes on the Mac.
   - `sa_validate.sge` `a8c92459…83894` (new case `warp_t1`)
   - `tests/test_standalone_repro.py` `32855fef…8020f` (14 tests)
   - The suite passes 104/104 on the Mac.
+
+## Results of the Amendment 1 checks (2026-12-02, 08:50 EST) and Amendment 2 (09:05 EST)
+- **Jobs.** 150800 (warp_t1), 150801 (smoothing) and 150802 (first level) ran on adrian with rc 0, taking 67 s, 89 s and 1,891 s.
+- **Comparison** (`tmp/sa_validation/compare_all.tsv`, `compare_repro.py` unchanged): 121 of 122 images pass.
+  - **First level, 120 of 120.** The largest relative |Δ| is 1.1e-7 over the 115 betas, 7.4e-8 for `con_0001`, 6.0e-8 for `spmT_0001`, 2.0e-11 for ResMS and 8.5e-12 for RPV. The mask is identical. r rounds to 1.000000 everywhere, and the finite voxels agree.
+  - **Smoothing: identical.** Max |Δ| is 0 over 65,654,501 voxel-frames.
+  - **Warp, `wskullStripped`: fails.** r 0.287, max |Δ| 3,597 (= the input's maximum).
+- **Report only:** `wrfc1` from `warp/`, binarised at 0.2, equals the authors' binary `wrfc1`. Both have 1,071,599 voxels, with 0 disagreeing.
+- **Diagnosis of the warp failure** (read-only, no criterion changed):
+  - Inside the reference's non-zero voxels (1,778,631), the reproduction equals the reference exactly: r 1.0, max |Δ| 0.0. Outside them, the reference is zero.
+  - Cause: SPM's Normalise: Write masks every image of a job to the field of view the images share.
+    - In `tools/spm12/config/spm_run_norm.m` (`write_norm`), `defs.out{1}.pull.mask = 1`, and the job's whole resample list goes to `spm_deformations.m`, which applies the mask at lines 371 and 524.
+    - The authors' job resampled three images together: the skull-stripped T1, plus `rfc1` and `rfbrainMask`, both on the small-field-of-view EPI slab. So their `wskullStripped` is cut to the slab: the non-zero MNI box runs y −92 to 31, z −55 to 51.
+    - The reproduction resampled the T1 alone.
+  - This was again a fault in the check, not a difference between engines: the input set of the reference job was not reproduced.
+- **Amendment 2: the warp check repeats the whole reference job.**
+  - Byte copies of the three images go into one Normalise: Write job, in the authors' order (`warp_job/`; `sa_repro_warp.m` now takes several images).
+  - Gated: `wskullStripped`, with criteria 1–4 unchanged.
+  - Report only: the other two outputs, binarised at 0.2. Their references were binarised in place by the authors, so they have no unmodified reference.
+  - The earlier invalid checks stay on record in `warp/` and `warp_t1/`.
+  - **Production:** `sa_warp_head_roi.m`, like `warp_head_roi.m`, resamples only the head mask, so the joint mask is the same under both engines.
+- **Code:**
+  - `make_repro_inputs.py` `ac087983…c05bf`
+  - `sa_repro_warp.m` `7f951d77…b792c`
+  - `sa_validate.sge` `de350a5f…c271` (new case `warp_job`)
+  - The suite passes 104/104 on the Mac.
+- **Production still waits for Halil's yes.**

@@ -3,9 +3,11 @@ MATLAB R2026a + SPM12 r7771 already wrote). Reads the references and their input
 $TOAM/tmp/sa_validation.
 Selection rule (Amendment 1): a reference is the direct, unmodified output of the module under test, shown by its
 header descrip, written after all its inputs.
-  warp_t1/  a byte copy of sub-60743's session-1 skull-stripped T1; reference wskullStripped (Normalise: Write of
-            smallFOV_preprocessing_2.m, descrip "Warped"). The first check, on wrfc1, used an image the authors'
-            next step binarises in place; it stays on record in warp/ and in reported.tsv (report only).
+  warp_job/ byte copies of the three images that smallFOV_preprocessing_2.m resamples in ONE Normalise: Write job
+            (skullStripped T1, rfc1, rfbrainMask; Amendment 2: SPM masks all images of a job to their common field of
+            view, spm_run_norm.m pull.mask = 1); gated reference wskullStripped (descrip "Warped"). The other two
+            outputs have no unmodified reference (the authors binarise them in place): report only, binarised.
+            Earlier, invalid checks stay on record: warp/ (wrfc1 alone) and warp_t1/ (the T1 alone).
   smooth/   the first N frames of sub-60100's ses-1 forgetexp MNI BOLD, decompressed byte for byte from fMRIPrep's
             .nii.gz (only dim[4] of the header changes); reference its s6 file (descrip: input's + SPM's suffix).
   l1/       sub-60100's SPM-route first-level spec with only "outdir" moved to l1/sub-60100. The spec must describe
@@ -131,27 +133,33 @@ def main(toam, n):
     out = os.path.join(toam, "tmp", "sa_validation")
     assert inside(out, toam)
     rows = []
-    # warp: Normalise: Write (smallFOV_preprocessing_2.m, 0.6 mm); reference wskullStripped
+    # warp: the whole Normalise: Write job of smallFOV_preprocessing_2.m (0.6 mm): its three images in one job, in
+    # the authors' order (skullStripped T1, rfc1, rfbrainMask); gated reference wskullStripped
     anat = f"{toam}/derivatives/spmMB/{WARP_SUB}/preproc/ses-1/anat"
-    t1 = glob.glob(f"{anat}/skullStripped{WARP_SUB}_ses-1_*T1w.nii")
+    job = [glob.glob(f"{anat}/{p}{WARP_SUB}_ses-1_*T1w.nii") for p in ("skullStripped", "rfc1", "rfbrainMask_")]
     y = glob.glob(f"{anat}/y_{WARP_SUB}_ses-1_*T1w.nii")
-    assert len(t1) == 1 and len(y) == 1, (t1, y)
-    ref = os.path.join(anat, "w" + os.path.basename(t1[0]))
-    assert descrip(ref) == "Warped" and newer(ref, t1[0], y[0]), ref
-    d = os.path.join(out, "warp_t1")
+    assert all(len(j) == 1 for j in job) and len(y) == 1, (job, y)
+    job = [j[0] for j in job]
+    ref = os.path.join(anat, "w" + os.path.basename(job[0]))
+    assert descrip(ref) == "Warped" and newer(ref, *job, y[0]), ref
+    d = os.path.join(out, "warp_job")
     os.makedirs(d, exist_ok=True)
-    cp = os.path.join(d, os.path.basename(t1[0]))
-    shutil.copyfile(t1[0], cp)
-    open(os.path.join(d, "input.txt"), "w").write(cp + "\n")
+    cps = [os.path.join(d, os.path.basename(j)) for j in job]
+    for j, c in zip(job, cps):
+        shutil.copyfile(j, c)
+    open(os.path.join(d, "input.txt"), "w").write("\n".join(cps) + "\n")
     open(os.path.join(d, "deformation.txt"), "w").write(y[0] + "\n")
-    rows.append(("warp_wskullStripped", ref, os.path.join(d, "w" + os.path.basename(t1[0])), ""))
-    # report only: the first warp check (wrfc1, binarised in place by the authors' next step)
-    rfc1 = glob.glob(f"{anat}/rfc1{WARP_SUB}_ses-1_*T1w.nii")
-    assert len(rfc1) == 1, rfc1
-    w = "w" + os.path.basename(rfc1[0])
+    cp = cps[0]
+    rows.append(("warp_wskullStripped", ref, os.path.join(d, "w" + os.path.basename(job[0])), ""))
+    # report only, binarised at 0.2: the job's other two outputs (binarised in place by the authors), and the first,
+    # invalid check (wrfc1 resampled alone, warp/)
     with open(os.path.join(out, "reported.tsv"), "w") as m:
         m.write("label\treference\treproduction\tthreshold\n")
-        m.write(f"warp_wrfc1_binarised\t{os.path.join(anat, w)}\t{os.path.join(out, 'warp', w)}\t0.2\n")
+        for j in job[1:]:
+            w = "w" + os.path.basename(j)
+            m.write(f"warp_job_{w.split('sub-')[0].rstrip('_')}_binarised\t{os.path.join(anat, w)}\t{os.path.join(d, w)}\t0.2\n")
+        w = "w" + os.path.basename(job[1])
+        m.write(f"warp_first_check_wrfc1_binarised\t{os.path.join(anat, w)}\t{os.path.join(out, 'warp', w)}\t0.2\n")
     # smoothing: frames 1..n of one fMRIPrep-route run (smooth_s6.m)
     src = glob.glob(f"{toam}/derivatives/fmriprep-25.2.7/{SMOOTH_SUB}/ses-1/func/"
                     f"{SMOOTH_SUB}_ses-1_task-forgetexp_*{SPACE}_desc-preproc_bold.nii.gz")
