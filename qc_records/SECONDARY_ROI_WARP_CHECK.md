@@ -113,3 +113,10 @@ The right sphere is centred at the lateral edge of the hippocampal body, so a co
   - sub-63158 has no eligible contrast: H2r, H2a and H2b are all 0 in `contrast_status.tsv`. Its `contrasts.tsv` is empty, so the script found no image. This participant contributes no RQ2 value.
 - **Correction.** Without a contrast, the grid now comes from the same first level's `mask.nii`. SPM writes it on the grid of the betas and contrasts, and only its header is read. The gates are unchanged.
   - Check `dd9b615e…eee94`. Tests `2afe2f0c…4997d`: 18 tests (a new one covers this case); suite 106/106 on the Mac.
+- **Check on all 16 (09:45 EST): exit 0, 16/16 pass, no attention flag.**
+  - G1 grid source: `con_0001.nii` for 15 participants, `mask.nii` for sub-63158.
+  - Inside the label + 2 mm: 0.88–1.00. y position: 0.72–0.82. MNI/native volume: 1.27–1.80.
+  - Every PNG was looked at. In all 16, the mask lies in the anterior part (head) of the atlas hippocampus on both sides, with no displacement and no midline crossing.
+  - The slight spill past the atlas outline is largest in sub-64763 (0.88/0.89) and sub-68766 (L 0.89).
+  - The left primary sphere overlaps the top of the left head mask in most participants. The right sphere (x = 39) lies lateral to these slices.
+- **Next:** `roi_anat.py`, then `run_toam.py group` (plan steps 5–6), with outputs in `results/rq2_spm_head/`.
