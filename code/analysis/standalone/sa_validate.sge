@@ -1,0 +1,19 @@
+#!/bin/bash
+#$ -N toam_sa_val
+#$ -S /bin/bash
+#$ -pe smp 1
+#$ -p -100
+# Equivalence checks of qc_records/SPM_STANDALONE.md, one per job (argument warp | smooth | l1), on the inputs that
+# make_repro_inputs.py wrote under $TOAM/tmp/sa_validation. Submit from milner; the first job alone (it unpacks the CTF):
+#   qsub -v TOAM -q short.q@adrian -j y -o "$TOAM/logs/spm_sa/" "$TOAM/code/analysis/standalone/sa_validate.sge" warp
+set -uo pipefail
+source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+H=$TOAM/code/analysis/standalone V=$TOAM/tmp/sa_validation L=$TOAM/logs/spm_sa
+case "${1:?warp | smooth | l1}" in
+  warp)   bash "$H/spm_sa.sh" sa_repro_warp   "$L/sa_repro_warp.log"   "$H/sa_repro_warp.m" \
+            "$(head -1 "$V/warp/input.txt")" "$(head -1 "$V/warp/deformation.txt")" ;;
+  smooth) bash "$H/spm_sa.sh" sa_repro_smooth "$L/sa_repro_smooth.log" "$H/sa_repro_smooth.m" "$(head -1 "$V/smooth/input.txt")" ;;
+  l1)     bash "$H/spm_sa.sh" sa_repro_l1     "$L/sa_repro_l1.log"     "$H/sa_first_level.m"  "$(head -1 "$V/l1/spec.txt")" ;;
+  *) echo "unknown check $1"; exit 2 ;;
+esac

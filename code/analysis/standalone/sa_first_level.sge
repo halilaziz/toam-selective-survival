@@ -1,0 +1,19 @@
+#!/bin/bash
+#$ -N toam_sa_l1
+#$ -S /bin/bash
+#$ -pe smp 1
+#$ -p -100
+# One preregistered first-level GLM per array task (line $SGE_TASK_ID of a list of spec JSON files) with the compiled
+# SPM (qc_records/SPM_STANDALONE.md); the model is that of matlab/first_level.sge. At most 3 at once (-tc 3).
+#   qsub -v TOAM -q short.q@adrian -j y -o "$TOAM/logs/first_level/" -t 1-N -tc 3 \
+#        "$TOAM/code/analysis/standalone/sa_first_level.sge" <list file>
+set -uo pipefail
+source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+LIST=${1:?list file of spec JSONs}
+SPEC=$(sed -n "${SGE_TASK_ID:-1}p" "$LIST" | tr -d '[:space:]')
+[ -f "$SPEC" ] || { echo "no spec for task ${SGE_TASK_ID:-1}"; exit 2; }
+case "$(readlink -m "$SPEC")" in "$TOAM"/*) ;; *) echo "spec outside TOAM: $SPEC"; exit 2 ;; esac
+TAG=toam_sa_l1_$(basename "$SPEC" .json)
+H=$TOAM/code/analysis/standalone
+bash "$H/spm_sa.sh" "$TAG" "$TOAM/logs/first_level/$TAG.log" "$H/sa_first_level.m" "$SPEC"

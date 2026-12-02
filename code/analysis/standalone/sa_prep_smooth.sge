@@ -1,0 +1,26 @@
+#!/bin/bash
+#$ -N toam_sa_fpr_prep
+#$ -S /bin/bash
+#$ -pe smp 1
+#$ -p -100
+# fMRIPrep route for RQ3 with the compiled SPM (qc_records/SPM_STANDALONE.md), one participant per array task (line
+# $SGE_TASK_ID of a list of sub-XXXXX), as fmriprep_route/prep_smooth.sge: prep_inputs.py (uncompress, motion file,
+# mask) -> sa_smooth_s6.m -> remove the unsmoothed uncompressed copies. At most 3 at once (-tc 3); nice 19, one thread.
+#   qsub -v TOAM -q short.q@adrian -j y -o "$TOAM/logs/fmriprep_route/" -t 1-N -tc 3 \
+#        "$TOAM/code/analysis/standalone/sa_prep_smooth.sge" <list file>
+set -uo pipefail
+source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+LIST=${1:?list file of participants}
+S=$(sed -n "${SGE_TASK_ID:-1}p" "$LIST" | tr -d '[:space:]')
+H=$TOAM/code/analysis/standalone
+TAG=toam_sa_fpr_smooth_$S; LOG=$TOAM/logs/fmriprep_route/$TAG.log; mkdir -p "$(dirname "$LOG")"
+start=$(date +%s)
+nice -n 19 ionice -c 3 "$TOAM/code/analysis/.venv/bin/python" "$TOAM/code/analysis/fmriprep_route/prep_inputs.py" "$TOAM" "$S" || exit 3
+bash "$H/spm_sa.sh" "$TAG" "$LOG" "$H/sa_smooth_s6.m" "$S"
+rc=$?
+if [ $rc -eq 0 ] && [ "$(find "$TOAM/derivatives/fmriprep_spm/$S" -name 's6sub-*desc-preproc_bold.nii' | wc -l)" -eq 3 ]; then
+  find "$TOAM/derivatives/fmriprep_spm/$S" -name 'sub-*desc-preproc_bold.nii' -delete   # keep only the s6 copies
+fi
+echo "$(date '+%F %T') $S host=$(hostname) rc=$rc elapsed_s=$(( $(date +%s) - start ))"
+exit $rc

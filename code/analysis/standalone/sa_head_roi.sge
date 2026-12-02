@@ -1,0 +1,25 @@
+#!/bin/bash
+#$ -N toam_sa_headroi
+#$ -S /bin/bash
+#$ -pe smp 1
+#$ -p -100
+# RQ2 secondary ROI, step 4 of qc_records/SECONDARY_ROI_PLAN.md, with the compiled SPM (qc_records/SPM_STANDALONE.md):
+# sa_warp_head_roi.m for one participant per array task (line $SGE_TASK_ID of a list of sub-XXXXX). The native head
+# masks that head_mask.sh wrote and that were checked on 2026-11-28 are used as they are; this job does not remake them.
+# Submit from milner, one participant first; at most 3 at once (-tc 3); nice 19, one thread:
+#   qsub -v TOAM -q short.q@adrian -j y -o "$TOAM/logs/anat_roi/" -t 1-1 -tc 3 \
+#        "$TOAM/code/analysis/standalone/sa_head_roi.sge" "$TOAM/results/anat_roi/participants.txt"
+# Writes only inside $TOAM (derivatives/anat_roi/<sub>, logs/anat_roi, tmp).
+set -uo pipefail
+source "${TOAM:?submit with qsub -v TOAM}/code/env.sh"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+LIST=${1:?list file of participants}
+S=$(sed -n "${SGE_TASK_ID:-1}p" "$LIST" | tr -d '[:space:]')
+H=$TOAM/code/analysis/standalone D=$TOAM/derivatives/anat_roi/$S
+[ -f "$D/HPhead_T1.nii" ] || { echo "$S: no native head mask in $D"; exit 3; }
+TAG=toam_sa_headroi_$S; LOG=$TOAM/logs/anat_roi/$TAG.log
+start=$(date +%s)
+bash "$H/spm_sa.sh" "$TAG" "$LOG" "$H/sa_warp_head_roi.m" "$S"
+rc=$?
+[ "$rc" -eq 0 ] && [ -f "$D/bwHPhead_T1.nii" ] || { echo "$S: warp failed rc=$rc"; exit 4; }
+echo "$(date '+%F %T') $S host=$(hostname) rc=0 elapsed_s=$(( $(date +%s) - start ))"
