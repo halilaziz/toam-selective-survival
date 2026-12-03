@@ -194,3 +194,14 @@ The whole suite, 101 tests, passes on the Mac.
     - The 7 batch-1 MATLAB fits are moved, not deleted, to `$TOAM/archive/fmriprep_route_l1_matlabR2026a/<sub>/`. That is outside `derivatives`, where no spec `outdir` points.
     - This must happen before the refit, because `sa_first_level.m`, like `toam_first_level.m`, removes an existing `outdir`.
 - **Load:** at most 3 TOAM jobs at once on `short.q@adrian`, 1 slot each. The RQ2 warps run first; the fMRIPrep-route smoothing runs alongside them, so that `-tc` limits always add up to 3 or less.
+
+## Production runs (2026-12-02 to 2026-12-03)
+- **RQ2 head-mask warps:** 150804 (sub-60743) and 150806 (the other 15), 16/16 rc 0. The warp check and its two fixes are in SECONDARY_ROI_WARP_CHECK.md.
+- **fMRIPrep-route smoothing:** 150805, 13/13 rc 0 (batch 2: 12, batch 3: 1). Each participant has its 3 `s6` runs; the unsmoothed uncompressed copies were deleted by `sa_prep_smooth.sge`.
+- **fMRIPrep-route first levels**, all with the compiled SPM:
+  - 150807: batch 1 refit, 7/7 rc 0;
+  - 150811: batches 2 and 3, 13/13 rc 0 (`results/glm_specs_fmriprep/list_batch23.txt`).
+  - Before 150811, each spec was checked to have exactly one `s6` scan and one `rp_fmriprep_*.txt` per session and no existing output folder.
+  - After it, all 20 have `SPM.mat`, `mask.nii`, `contrasts.tsv` and every listed contrast image. Eligible: H3r 18, H3a 13, as in the SPM route.
+- **Order kept:** no fMRIPrep-route GLM value was read until all 20 fits were done. The archived MATLAB batch-1 fits (`archive/fmriprep_route_l1_matlabR2026a/`) have still not been read.
+- **Load:** TOAM never had more than 3 one-slot jobs at once on `short.q@adrian`.
