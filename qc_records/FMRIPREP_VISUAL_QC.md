@@ -133,8 +133,15 @@ The rubric above was committed (ec86f1b, 09:06 EST) before any figure was rated,
 | Rigid shift 5 mm (3.5 mm LR + 3.5 mm SI) | 3 | **1** | 3 | 3 | 3/4 |
 | Rigid shift 2 mm (1.4 mm LR + 1.4 mm SI) | 2 | **0** | **0** | 2 | 2/4 |
 
-- Where a reader detected a shift, it gave the right direction and roughly the right size.
+- **The 2-mm shift** was caught only by readers 1 and 4, the two that measured pixel offsets.
+  - Reader 1 also compared its control with sibling runs of the same participant.
+  - Reader 1 gave a partly wrong direction: up and forward, when the shift was up and to the right.
+  - Plain looking did not catch 2 mm.
+- **The 5-mm shifts.** The three readers who caught one gave the right direction and about the right size.
 - **Reader 2** rated the 5-mm control 1 and put it down to the occipital pole. Because of this, the main session re-read all 20 real coregistration figures in reader 2's set (below).
+- **The main session looked at that control itself.** The participant has small ventricles.
+  - Side by side with the real figure the 5-mm offset is obvious (`reread/M_shift5_vs_real_62015.png`). On its own it shows only on a careful look.
+  - So for small-ventricle brains the practical floor approaches 5 mm, and the main session's strip-only re-read of that set has the same limit.
 - **Detection floor.** In these figures a mismatch of about 2 mm is at the edge of what can be seen: placed side by side with the real figure, the 2-mm control is visible but subtle (`reread/M_shift2_vs_real.png`). About 5 mm was detected by 3 of 4 readers, and a wrong-participant mapping by all 4.
 
 ### Ratings of the real figures
@@ -146,7 +153,7 @@ The rubric above was committed (ec86f1b, 09:06 EST) before any figure was rated,
 | Segmentation, 20 | 19 | 0 | 1 (rendering defect; 0 after repair) | 0 |
 
 **The twelve coregistration figures rated 1** all have mismatch at the ends of the anterior–posterior phase-encode axis:
-- **Ten, from reader 2:** the white-matter contour reaches the outer edge of the occipital pole, about 2 mm (sub-62015 × 3, sub-65037 × 1, sub-65399 × 4, sub-66287 × 1).
+- **Nine, from reader 2:** the white-matter contour reaches the outer edge of the occipital pole, about 2 mm (sub-62015 × 3, sub-65037 × 1, sub-65399 × 4, sub-66287 × 1).
 - **Three, from reader 4:** the contour sits 2–3 mm above the frontal-horn CSF at the front of the ventricle roof only, while the posterior roof and midline are aligned. These are all three modelled runs of sub-62150.
 
 **Expected distortion** was seen in every coregistration figure: the frontal pole and orbitofrontal cortex are compressed along the anterior–posterior axis, with signal loss. Reader 1 estimated about 3–7 mm. This is expected, because no distortion correction was applied.
@@ -161,7 +168,10 @@ Montages of the zoom strips are in `qc/fmriprep_visual/reread/`. The main sessio
 **Findings:**
 - No figure shows misalignment on the global landmarks (ventricles, callosal roof, midline, dorsal cortex).
 - Mismatch is confined to the frontal pole, the front of the frontal horn and the occipital pole, which fits phase-encode distortion and not a rigid offset.
-- The main session agrees with every reader rating it checked. For sub-62150 it also reads 1, as distortion.
+- The main session rated none of the figures it re-read above 1.
+  - Where it differed from a reader, it rated lower: 0 for two of reader 2's 1s.
+  - For sub-62150 it also reads 1, as distortion.
+  - The tenth "1" in reader 2's file is its 5-mm control, which is not counted among the real figures.
 
 ### Conclusion and limits
 - **Nothing was flagged:** no real figure is rated 2 or 3 after the re-read. Nothing is rerun or excluded, and the RQ3 numbers stand as computed.
@@ -173,3 +183,18 @@ Montages of the zoom strips are in `qc/fmriprep_visual/reread/`. The main sessio
   - Segmentation was judged from the overview only.
   - Normalisation was judged against a template white-matter boundary traced by threshold.
   - Surfaces, carpet plots and CompCor figures were not reviewed.
+
+### Added after review (same day, before the report to Halil)
+- **Overview resolution.** The protocol above says about 1 px/mm. The sheets were built at about 0.8 px/mm (overview width 1300 px), and the readers were told 0.8.
+- **Normalisation and segmentation had no controls.**
+  - Reader 2's five normalisation and five segmentation figures were read only by reader 2. The main session therefore viewed them as reduced-resolution overviews (`reread/R2set_norm.png`, `reread/R2set_dseg.png`).
+  - No gross failure was seen. At that resolution, small errors cannot be seen.
+- **Limits of the main session's re-read:**
+  - only the three zoomed cuts per coregistration run were re-read;
+  - it was not blind to participant or control;
+  - its own detection was not tested against a hidden control.
+- **Blinding check.** The four reader transcripts were searched for any mention of the answer key, the named sheets, the SVG copies, the merged tables or another reader's folder: 0 hits each. Each reader opened only its own folder.
+- **Cost.** About 1.61 M subagent tokens for the four readers (246 k, 338 k, 422 k and 607 k).
+- **Relevance of the distortion.** Neither route corrects static susceptibility distortion.
+  - The registered SPM12 steps list realignment, coregistration and normalisation, with no field-map step.
+  - The authors' `realign.m` runs SPM Realign (estimate and reslice), not Realign & Unwarp. The section header in `smallFOV_preprocessing_1.m` says "Realign & Unwarp", but the code does not unwarp. The agreement between the two routes therefore says nothing about the phase-encode distortion seen here.

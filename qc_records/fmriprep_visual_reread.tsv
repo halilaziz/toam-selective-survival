@@ -32,3 +32,14 @@ dseg_fixed_panels	R2-09	sub-65399			n/a	0 (cut blank)	0	as above
 dseg_fixed_panels	R1-17	sub-66287			n/a	0 (cut blank)	0	as above
 dseg_fixed_panels	R1-22	sub-66376			n/a	0 (cut blank)	0	as above
 dseg_fixed_panels	R3-16	sub-67475			n/a	2 (cut blank)	0	as above; the reader's flag was the rendering defect
+R2set_dseg	R2-13	sub-62015			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_dseg	R2-08	sub-62426			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_dseg	R2-26	sub-65304			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_dseg	R2-09	sub-65399			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_dseg	R2-02	sub-65672			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_norm	R2-15	sub-62015			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_norm	R2-22	sub-62426			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_norm	R2-17	sub-65304			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_norm	R2-24	sub-65399			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+R2set_norm	R2-10	sub-65672			n/a	0	0	reduced-resolution overview: no gross failure (small errors not visible at this size)
+M_shift5_vs_real_62015	R2-21	sub-62015	ses-1	consolidation	no	1 (control: 5-mm shift)	n/a	offset obvious side by side with the real figure, visible only on a careful look in isolation (small ventricles)
