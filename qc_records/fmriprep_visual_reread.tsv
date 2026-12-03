@@ -1,0 +1,34 @@
+montage	code	sub	ses	task	in_glm	reader_rating	main_session_rating	main_session_note
+M1	R2-33	sub-60100	ses-1	consolidation	no	0	0	ventricles enclosed; callosal contour on the ventricle roof; cortex follows
+M1	R2-31	sub-62015	ses-1	forgetexp	yes	1	0-1	global landmarks aligned; contour dots at the occipital pole edge (phase-encode axis)
+M1	R2-32	sub-62015	ses-1	retrieval	yes	1	0-1	as R2-31
+M1	R2-23	sub-62015	ses-2	forgetexp	yes	1	0-1	as R2-31
+M2	R2-30	sub-62426	ses-1	forgetexp	yes	0	0	ventricles enclosed; callosal contour on the roof; coronal aligned
+M2	R2-05	sub-62426	ses-1	retrieval	yes	0	0	as R2-30
+M2	R2-25	sub-62426	ses-2	forgetexp	yes	0	0	as R2-30
+M2	R2-07	sub-65037	ses-1	consolidation	no	1	0	aligned; contour fragments in front of the frontal pole (expected area)
+M3	R2-18	sub-65304	ses-1	forgetexp	yes	0	0	aligned in all three views
+M3	R2-20	sub-65304	ses-1	retrieval	yes	0	0	aligned in all three views
+M3	R2-12	sub-65304	ses-2	forgetexp	yes	0	0	aligned in all three views
+M3	R2-16	sub-65399	ses-1	consolidation	no	1	0-1	aligned; contour dots at the left occipital pole edge
+M4	R2-28	sub-65399	ses-1	forgetexp	yes	1	0-1	aligned; occipital pole edge as R2-16
+M4	R2-04	sub-65399	ses-1	retrieval	yes	1	0-1	as R2-28
+M4	R2-11	sub-65399	ses-2	forgetexp	yes	1	0-1	as R2-28
+M4	R2-14	sub-65672	ses-1	consolidation	no	0	0	large ventricles enclosed; callosal contour on the roof
+M5	R2-19	sub-65672	ses-1	forgetexp	yes	0	0	aligned; frontal contour runs beyond the compressed EPI frontal pole (expected area)
+M5	R2-01	sub-65672	ses-1	retrieval	yes	0	0	as R2-19
+M5	R2-27	sub-65672	ses-2	forgetexp	yes	0	0	as R2-19
+M5	R2-03	sub-66287	ses-1	consolidation	no	1	0	aligned in all three views
+M6	R4-01	sub-62150	ses-1	forgetexp	yes	1	1	contour above the frontal-horn CSF anteriorly only; posterior roof, midline and coronal aligned: phase-encode distortion pattern, not a rigid offset
+M6	R4-06	sub-62150	ses-1	retrieval	yes	1	1	as R4-01
+M6	R4-20	sub-62150	ses-2	forgetexp	yes	1	1	as R4-01
+M6	R4-11	sub-61350	ses-1	consolidation	no	0	0	aligned in all three views (random clean check)
+M7	R1-05	sub-60100	ses-1	retrieval	yes	0	0	aligned (random clean check)
+M7	R1-21	sub-62428	ses-1	forgetexp	yes	0	0	aligned (random clean check)
+M7	R3-19	sub-67367	ses-1	forgetexp	yes	0	0	aligned (random clean check)
+M7	R3-24	sub-66325	ses-2	forgetexp	yes	0	0	aligned (random clean check)
+dseg_fixed_panels	R4-25	sub-62038			n/a	0 (cut blank)	0	repaired sagittal cut: mask encloses cerebrum and cerebellum; tissue boundaries plausible
+dseg_fixed_panels	R2-09	sub-65399			n/a	0 (cut blank)	0	as above
+dseg_fixed_panels	R1-17	sub-66287			n/a	0 (cut blank)	0	as above
+dseg_fixed_panels	R1-22	sub-66376			n/a	0 (cut blank)	0	as above
+dseg_fixed_panels	R3-16	sub-67475			n/a	2 (cut blank)	0	as above; the reader's flag was the rendering defect

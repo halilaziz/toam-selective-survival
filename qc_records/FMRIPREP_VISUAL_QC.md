@@ -92,3 +92,84 @@ All 20 participants, from `derivatives/fmriprep-25.2.7/sub-*/figures/` on milner
   - Each returns one row per figure.
 - **Re-reading by the main session:** every rating of 2 or 3, all controls, and a random sample of figures rated 0–1.
 - **Detection floor.** Any control a reader misses is reported as that reader's detection floor.
+
+## Results (2026-12-03, written after all ratings)
+The rubric above was committed (ec86f1b, 09:06 EST) before any figure was rated, and it is unchanged.
+
+**Tables:**
+- [fmriprep_visual_ratings.tsv](fmriprep_visual_ratings.tsv): 132 rows. This is every reader rating joined to the key: participant, run, whether the run is in the GLM, and control type.
+- [fmriprep_visual_reread.tsv](fmriprep_visual_reread.tsv): the main session's re-reads.
+
+**Images** (Mac, git-ignored), all in `qc/fmriprep_visual/`:
+- named sheets, in `coreg/`, `norm/` and `dseg/`;
+- calibration controls, in `controls/`;
+- re-read montages, in `reread/`.
+
+**Builder:** `code/analysis/tools/qc_fmriprep_visual/` (`fpqc_build.py`, seed 20261203).
+
+### How the reading went
+- **Readers.** Four reader agents (Claude Opus 5.5, the model of the main session) each rated 33 coded images: 5 participants, plus 3 controls and 3 real figures taken from another reader's set.
+  - They took 20–62 minutes each.
+  - All 4 × 33 rows came back complete.
+- **Reader 1** reported that coregistration figures from the same session share cut coordinates, so a reader can tell which figures belong together. It says it did not use this for any rating. This is a weakness of the blinding.
+- **Readers 1 and 4** measured pixel offsets with short Python snippets. Reader 1 created helper files in the scratchpad and deleted them.
+- **Reader 4** opened one image in the app's browser pane. The main session closed that tab afterwards.
+
+### Rendering defect found and fixed
+- **The defect.** Five `dseg` SVGs (sub-62038, sub-65399, sub-66287, sub-66376, sub-67475) each contain one `<image>` with a height but no width.
+  - Browsers size such an image from the raster's aspect ratio (SVG 2). librsvg 2.60 draws nothing, so one sagittal cut showed contours on black in those five reader images.
+  - The figures are intact, so a browser shows the report correctly; the defect is in this pass's rendering.
+- **Readers.** Every reader who received one of these figures noted the blank cut. One rated it 2.
+- **The fix.**
+  - The builder now adds width = height × raster aspect.
+  - The five named sheets were rebuilt.
+  - The main session read the five repaired cuts. In each, the mask encloses the cerebrum and cerebellum and the tissue boundaries are plausible: rating 0.
+- No coregistration or normalisation SVG has this defect.
+
+### Calibration: what the readers detected
+| Control (one per reader) | Reader 1 | Reader 2 | Reader 3 | Reader 4 | Detected (rating ≥ 2) |
+|---|---|---|---|---|---|
+| Another participant's contours | 3 | 3 | 3 | 2 | 4/4 |
+| Rigid shift 5 mm (3.5 mm LR + 3.5 mm SI) | 3 | **1** | 3 | 3 | 3/4 |
+| Rigid shift 2 mm (1.4 mm LR + 1.4 mm SI) | 2 | **0** | **0** | 2 | 2/4 |
+
+- Where a reader detected a shift, it gave the right direction and roughly the right size.
+- **Reader 2** rated the 5-mm control 1 and put it down to the occipital pole. Because of this, the main session re-read all 20 real coregistration figures in reader 2's set (below).
+- **Detection floor.** In these figures a mismatch of about 2 mm is at the edge of what can be seen: placed side by side with the real figure, the 2-mm control is visible but subtle (`reread/M_shift2_vs_real.png`). About 5 mm was detected by 3 of 4 readers, and a wrong-participant mapping by all 4.
+
+### Ratings of the real figures
+| Figures | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Coregistration, all 80 runs | 68 | 12 | 0 | 0 |
+| Coregistration, the 60 runs in the GLM | 51 | 9 | 0 | 0 |
+| Normalisation, 20 | 20 | 0 | 0 | 0 |
+| Segmentation, 20 | 19 | 0 | 1 (rendering defect; 0 after repair) | 0 |
+
+**The twelve coregistration figures rated 1** all have mismatch at the ends of the anterior–posterior phase-encode axis:
+- **Ten, from reader 2:** the white-matter contour reaches the outer edge of the occipital pole, about 2 mm (sub-62015 × 3, sub-65037 × 1, sub-65399 × 4, sub-66287 × 1).
+- **Three, from reader 4:** the contour sits 2–3 mm above the frontal-horn CSF at the front of the ventricle roof only, while the posterior roof and midline are aligned. These are all three modelled runs of sub-62150.
+
+**Expected distortion** was seen in every coregistration figure: the frontal pole and orbitofrontal cortex are compressed along the anterior–posterior axis, with signal loss. Reader 1 estimated about 3–7 mm. This is expected, because no distortion correction was applied.
+
+### Main-session re-read
+Montages of the zoom strips are in `qc/fmriprep_visual/reread/`. The main session re-read:
+- all 20 real coregistration figures of reader 2 (M1–M5);
+- reader 4's three figures rated 1, plus one random clean figure (M6);
+- two random clean figures each from readers 1 and 3 (M7);
+- the five repaired segmentation cuts.
+
+**Findings:**
+- No figure shows misalignment on the global landmarks (ventricles, callosal roof, midline, dorsal cortex).
+- Mismatch is confined to the frontal pole, the front of the frontal horn and the occipital pole, which fits phase-encode distortion and not a rigid offset.
+- The main session agrees with every reader rating it checked. For sub-62150 it also reads 1, as distortion.
+
+### Conclusion and limits
+- **Nothing was flagged:** no real figure is rated 2 or 3 after the re-read. Nothing is rerun or excluded, and the RQ3 numbers stand as computed.
+- **Post hoc.** This check was done after the RQ3 results had been read.
+- **Not the registered check.** The registered overlay of the normalised mean EPI, with the hippocampal region as its criterion, has still not been done for the fMRIPrep route. Whether to run it is Halil's decision.
+- **Resolution.** Rigid offsets of about 2 mm are not reliably visible in these figures, and 1 of 4 readers missed 5 mm (its set was then re-read). Local distortion of a few mm at the frontal and occipital ends is present in every run, and these figures cannot rule it out elsewhere.
+- **Coverage.**
+  - Only three cuts per figure were shown at higher resolution.
+  - Segmentation was judged from the overview only.
+  - Normalisation was judged against a template white-matter boundary traced by threshold.
+  - Surfaces, carpet plots and CompCor figures were not reviewed.
