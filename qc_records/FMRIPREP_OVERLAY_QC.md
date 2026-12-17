@@ -81,7 +81,7 @@ Added 2026-12-17 (EST), after every sheet had been looked at. The protocol above
 ### Numbers (a normalisation check, not evidence, as registered)
 - Share of the EPI coverage inside the template grey matter (> 0.05): 0.749–0.867, median 0.798 (60 runs). Grey-matter Dice: 0.667–0.751, median 0.704.
 - Within a participant, the three runs differ by at most 0.043 in coverage and 0.015 in Dice. No run stands out.
-- Both numbers are lower than on the SPM route (0.784–0.924 and 0.685–0.755). The formula is the same; the template differs. SPM's TPM grey matter is blurred and stays above 0.05 over most of the deep white matter; the TemplateFlow 1-mm map does not. The numbers are therefore not compared across routes.
+- Both numbers are lower than on the SPM route (0.784–0.924 and 0.685–0.755). The formula is the same, but the reference map differs: SPM's TPM grey-matter map is smoother than the TemplateFlow 1-mm map. The numbers are therefore not compared across routes.
 
 ### Visual rating
 - All 20 sheets were looked at, each beside the same participant's SPM-route sheet (`qc/prereg_qc_v2/wb/`). Rater: Claude (main session), not blind, as stated above.
