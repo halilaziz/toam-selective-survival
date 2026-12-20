@@ -138,3 +138,27 @@
 
 ## Reporting
 The results are reported as an unregistered follow-up in the TOAM worked example of the Behavior Research Methods paper (supplement), with this file's commit hash and sha256.
+
+## Addendum, 2026-12-20 13:13 EST: white-matter masks written, before any contrast value
+- **Run.** `followups_n1n3.py wmmask` on milner, 13:12:01–13:12:35 EST. The tool's sha256 on milner (`5da4c7d9c362…ccc31`) equals the committed one (bc1188b). The modules it imports (`glm_spec`, `roi`, `stats`, `h2h3`, `roi_anat`) have the same sha256 on milner as on the Mac.
+- **Counts.** Per participant they are identical to the geometry count above: 1,301–7,135 voxels, median 4,493, smallest sub-64143 (998 left, 303 right).
+- **sha256 of the masks** (`results/followups_n1n3/wm_masks/`):
+
+```
+abd35e34cbc62849e166f97f580c1adc51c9a63a2fb816aa9381d510284652c1  sub-60743_wmctrl.nii.gz
+a60e15424f5abc865ea0307a4901f5c37984cfba0cd25004d282e1dd2b7f2bfa  sub-62954_wmctrl.nii.gz
+6229a2c0597e11adbaf402a112fb691d79cc36a2bb93c54b00abc88c2eb3acc5  sub-63071_wmctrl.nii.gz
+53663b5ec1485850cf714ac2d70fa7adbfeda39e5ef57d2ef63fc32d666e4de4  sub-63158_wmctrl.nii.gz
+39e18fbede42695daad497403d7b272dbfd1bfd9e308a698b7947d77219d2a37  sub-64143_wmctrl.nii.gz
+20307f4c203b761528746d23359e3428520d5af196e52e4323ea150ca30e9ac4  sub-64741_wmctrl.nii.gz
+fb04a4312249cee73346f26c1a1401e559f252f9e176227d37869324d07a4c75  sub-64763_wmctrl.nii.gz
+062060223cc490239ae75211f5c174c38fd5da542665626ed906975b46640152  sub-64911_wmctrl.nii.gz
+bdc5f400493d3eb98e3fee6b33891b1bf6fe6772359ba8b3dd18f6b71efa0fd2  sub-65837_wmctrl.nii.gz
+865fdb8eb5604410afc703748b16abbae2fc3cbb7b1bf023288dd0a0fed55b8a  sub-66299_wmctrl.nii.gz
+b32b9951d53e147507cbf42807146db6a7e7afede610dd5c3d60919615e42038  sub-67400_wmctrl.nii.gz
+a3c8eb8a9c86292ab94abedc34b768728f62b9da9d6c890a7c912149689f694e  sub-68227_wmctrl.nii.gz
+05bca9df608ce0721662b7b9ca76624341d37db8034fb74a14bb9dd7a143b538  sub-68766_wmctrl.nii.gz
+16c8c35e947215fbd5f1b2774a24cf575b3b9dbae1a9ed2051afce308eb882c5  sub-69313_wmctrl.nii.gz
+1b84ad486fbe0add01908be6dc5698f72c70fef2b7899f096cca70d2a758975a  sub-69606_wmctrl.nii.gz
+82abb48d4b2157a09f36cf10eb34ca2ca1ee245711d707cea5e0247cbe3031a6  sub-69632_wmctrl.nii.gz
+```
