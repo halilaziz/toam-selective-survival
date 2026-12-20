@@ -1,6 +1,6 @@
 # Unregistered follow-ups N1–N3: results
 
-- **Written** 2026-12-20, 13:25 EST.
+- **Written** 2026-12-20, 13:17 EST (commit e646ff0). Wording corrected 13:23 EST; no number changed except one rounding (H2a white-matter p .21 → .20).
 - **Status.** Exploratory and unregistered: not part of OSF 58q3c. Nothing here changes a registered result, a Table 3 decision or a deviation.
 - **Plan.** `FOLLOWUPS_N1_N3_PLAN.md`, committed before any value was computed (bc1188b). Its addendum records the white-matter mask sha256 before extraction (6c99df3). The plan was followed without change.
 
@@ -25,7 +25,7 @@
 
 | Gate | Checks | Largest value | Limit |
 |---|---|---|---|
-| G1: contrasts rebuilt from betas = stored contrast images | 42 | max abs Δ 3.8e-6 | ≥ 1e-4 (scaled by max abs con) |
+| G1: contrasts rebuilt from betas = stored contrast images | 42 | max abs Δ 3.8e-6 | 1e-4 × max(1, max abs con): 1.7e-3 to 8.3e-3 |
 | G2: rebuilt ROI values = registered CSV values; LEAV = value derived from the CSVs | 110 | 1.0e-8 | 1e-5 |
 | G3: D = ENT − LEAV | 28 | 6.7e-16 | 1e-8 |
 | G4: white-matter voxels | 58 | smallest 1,301 | ≥ 1,000 |
@@ -35,7 +35,7 @@
 | ROI | H2r mean (d_z) | H2a mean (d_z) | D = H2r − H2a [95% CI] | d_z of D [95% CI], p | D / mean H2r [CI] | Composition share in S14 [bootstrap CI] |
 |---|---|---|---|---|---|---|
 | Field-of-view spheres (primary) | 1.292 (0.98) | 1.342 (0.75) | −0.049 [−0.533, 0.435] | −0.06 [−0.58, 0.47], .83 | −0.04 [−0.41, 0.34] | −0.04 [−0.39, 0.41] |
-| Hippocampal head (secondary) | 0.095 (0.06) | 0.214 (0.11) | −0.119 [−0.733, 0.495] | −0.11 [−0.64, 0.42], .68 | not interpretable (mean H2r ≈ 0) | not interpretable |
+| Hippocampal head (secondary) | 0.095 (0.06) | 0.214 (0.11) | −0.119 [−0.733, 0.495] | −0.11 [−0.64, 0.42], .68 | −1.25 [−7.73, 5.22]; unstable, mean H2r near 0 | −1.25 [−10.55, 9.69]; unstable |
 
 **Reading (plan rule).**
 - Composition is not detectable in either ROI.
@@ -52,7 +52,7 @@
 **Reading (plan rule):** neither bracket is detectable; all four CIs include 0.
 - **Descriptive.** Both brackets are negative and of similar size, so they partly offset in D = ENT − LEAV. With n = 14 these data cannot tell offsetting brackets from absent ones.
 - **sub-64911** has no leaving items; its LEAV is exactly 0.
-- **The plan's rough figure.** The plan put LEAV at about −0.02, from the registered means over different participant sets. The same-participant value is −0.17. The difference arises because w_FO and H2b vary across participants, and because sub-65837 (three FO items, H2b-ineligible) enters ENT with its weight.
+- **The plan's rough figures.** From registered means over different participant sets, the plan put LEAV at about −0.02 (field-of-view spheres) and −0.19 (head). The same-participant estimates are −0.17 and −0.18.
 - **Unweighted L30 − SG30** (n = 4, description only, no test):
   - field-of-view spheres: sub-65837 0.86, sub-68227 −2.49, sub-68766 1.02, sub-69606 −3.49;
   - hippocampal head: −0.83, −2.44, 0.08, −6.21.
@@ -63,12 +63,12 @@ The ROI has 1,301–7,135 voxels per participant (median 4,493).
 | Contrast | n | White matter [95% CI] | d_z [CI], p | Hippocampus, same participants | WM / hippocampal mean [CI] | Hippocampus − WM (descriptive) [CI], p |
 |---|---|---|---|---|---|---|
 | H2r | 15 | 0.415 [−0.268, 1.098] | 0.34 [−0.19, 0.85], .21 | 1.271 | 0.33 [−0.21, 0.86] | 0.856 [−0.127, 1.839], .08 |
-| H2a | 14 | 0.466 [−0.287, 1.219] | 0.36 [−0.19, 0.89], .21 | 1.342 | 0.35 [−0.21, 0.91] | 0.876 [−0.164, 1.916], .09 |
-| H2b | 13 | 0.160 [−0.348, 0.667] | 0.19 [−0.36, 0.73], .51 | −0.238 | not interpretable (hippocampal mean ≈ 0) | −0.397 [−1.255, 0.461], .33 |
+| H2a | 14 | 0.466 [−0.287, 1.219] | 0.36 [−0.19, 0.89], .20 | 1.342 | 0.35 [−0.21, 0.91] | 0.876 [−0.164, 1.916], .09 |
+| H2b | 13 | 0.160 [−0.348, 0.667] | 0.19 [−0.36, 0.73], .51 | −0.238 | −0.67; unstable, hippocampal mean near 0 | −0.397 [−1.255, 0.461], .33 |
 
 **Reading (plan rule, branch b for all three):** no additive non-neural session component is detected. The bound is wide, however:
 - The white-matter data stay compatible with an additive component as large as 0.86 (H2r) and 0.91 (H2a) of the hippocampal effect. This holds only under the assumption, which cannot be tested, that such a component is equal in white matter and hippocampus.
-- The white-matter point estimates are about a third of the hippocampal ones, and in the same direction.
+- For H2r and H2a, the white-matter point estimates are about a third of the hippocampal ones, and in the same direction. For H2b, the hippocampal mean is close to 0, so the ratio is unstable; the tool prints 1.46 for the bound in the hippocampal direction.
 - At this n, then, N3 is uninformative. It neither shows that the session contrast is specific to grey matter nor detects a non-specific component.
 - As the plan states, white matter cannot show gain differences between sessions in any case.
 - The WM / hippocampal ratios divide the white-matter CI by the hippocampal point estimate, as the plan specified. They ignore the uncertainty of the hippocampal mean.
